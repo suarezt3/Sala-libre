@@ -1,0 +1,459 @@
+<div class="min-h-dvh flex flex-col bg-[#F6F8FA] dark:bg-[#0B1117] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+  <!-- Compact Sticky Top Bar (56px mobile / 64px desktop) -->
+  <header class="sticky top-0 z-30 h-14 sm:h-16 bg-[#F6F8FA]/90 dark:bg-[#0B1117]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+      <!-- Zone 1: Single-line Brand Wordmark -->
+      <a
+        href="#inicio"
+        (click)="$event.preventDefault(); setTab('salas')"
+        class="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 rounded-lg"
+      >
+        <span class="w-8 h-8 rounded-xl bg-teal-600 dark:bg-teal-500 text-white dark:text-slate-950 inline-flex items-center justify-center shrink-0">
+          <hugeicons-icon [icon]="roomIcon" [size]="18" [strokeWidth]="2.1" />
+        </span>
+        <span>SalaLibre</span>
+      </a>
+
+      <!-- Zone 2: Desktop Single-Line Navigation Links -->
+      <nav
+        aria-label="Navegación principal"
+        class="hidden md:flex items-center gap-6"
+      >
+        <button
+          type="button"
+          (click)="setTab('salas')"
+          [attr.aria-current]="activeTab() === 'salas' ? 'page' : null"
+          class="min-h-[44px] px-1 text-sm font-bold transition-colors whitespace-nowrap shrink-0 border-b-2"
+          [class]="
+            activeTab() === 'salas'
+              ? 'text-teal-700 dark:text-teal-400 border-teal-600 dark:border-teal-400'
+              : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-100'
+          "
+        >
+          Salas
+        </button>
+
+        <button
+          type="button"
+          (click)="setTab('horarios')"
+          [attr.aria-current]="activeTab() === 'horarios' ? 'page' : null"
+          class="min-h-[44px] px-1 text-sm font-bold transition-colors whitespace-nowrap shrink-0 border-b-2"
+          [class]="
+            activeTab() === 'horarios'
+              ? 'text-teal-700 dark:text-teal-400 border-teal-600 dark:border-teal-400'
+              : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-100'
+          "
+        >
+          Horarios
+        </button>
+
+        <button
+          type="button"
+          (click)="setTab('agenda')"
+          [attr.aria-current]="activeTab() === 'agenda' ? 'page' : null"
+          class="min-h-[44px] px-1 text-sm font-bold transition-colors whitespace-nowrap shrink-0 border-b-2"
+          [class]="
+            activeTab() === 'agenda'
+              ? 'text-teal-700 dark:text-teal-400 border-teal-600 dark:border-teal-400'
+              : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-100'
+          "
+        >
+          Agenda
+        </button>
+      </nav>
+
+      <!-- Zone 3: Theme Switch & Primary Desktop CTA -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          (click)="theme.toggleTheme()"
+          [attr.aria-label]="
+            theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
+          "
+          class="min-h-[44px] min-w-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131B24] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+        >
+          @if (theme.isDark()) {
+            <hugeicons-icon [icon]="sunIcon" [size]="19" [strokeWidth]="1.9" />
+          } @else {
+            <hugeicons-icon [icon]="moonIcon" [size]="19" [strokeWidth]="1.9" />
+          }
+        </button>
+
+        <button
+          type="button"
+          (click)="openNewBooking()"
+          class="hidden md:inline-flex min-h-[44px] px-4 rounded-xl bg-teal-600 hover:bg-teal-500 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 text-sm font-extrabold items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400"
+        >
+          <hugeicons-icon [icon]="addIcon" [size]="18" [strokeWidth]="2.2" />
+          <span>Nueva reserva</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="inicio" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12">
+    @if (store.error(); as syncError) {
+      <div
+        role="alert"
+        class="mb-5 rounded-2xl px-4 py-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex items-center justify-between gap-3"
+      >
+        <p class="text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200">
+          {{ syncError }}
+        </p>
+        <button
+          type="button"
+          (click)="refreshReservations()"
+          class="min-h-[38px] px-3 rounded-xl bg-white dark:bg-[#131B24] border border-amber-200 dark:border-amber-800 text-xs font-extrabold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 shrink-0"
+        >
+          <hugeicons-icon [icon]="refreshIcon" [size]="15" [strokeWidth]="2" />
+          <span>Reintentar</span>
+        </button>
+      </div>
+    }
+
+    @switch (activeTab()) {
+      @case ('salas') {
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white text-balance">
+                Salas de reuniones
+              </h1>
+              <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mt-0.5">
+                Consulta en segundos qué sala está libre, quién reservó y aparta tu horario.
+              </p>
+            </div>
+          </div>
+
+          <app-date-strip
+            [selectedDate]="selectedDate()"
+            [todayKey]="store.todayKey()"
+            [reservations]="store.reservations()"
+            (dateChange)="onDateChange($event)"
+          />
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left Column: Two Room Cards + Selected Day Summary -->
+            <div class="lg:col-span-7 space-y-6">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                @for (room of rooms; track room.id) {
+                  <app-room-card
+                    [room]="room"
+                    [status]="getRoomStatus(room.id)"
+                    [isSelected]="focusedRoomId() === room.id"
+                    (bookRoom)="openNewBooking($event.id)"
+                    (inspectSchedule)="onInspectRoomSchedule($event)"
+                    (inspectReservation)="openReservationDetail($event)"
+                  />
+                }
+              </div>
+
+              <!-- Quick Day Reservations Summary -->
+              <section
+                aria-label="Reservas del día seleccionado"
+                class="rounded-3xl border border-slate-200/90 dark:border-slate-800/90 bg-white dark:bg-[#131B24] overflow-hidden"
+              >
+                <div class="px-4 sm:px-5 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 class="text-base font-extrabold text-slate-900 dark:text-slate-50">
+                      Reservas · {{ selectedDateShortLabel() }}
+                    </h2>
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                      {{ selectedDayReservations().length }}
+                      {{ selectedDayReservations().length === 1 ? 'reunión agendada' : 'reuniones agendadas' }}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    (click)="setTab('agenda')"
+                    class="min-h-[40px] px-3 rounded-xl text-xs font-bold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition-colors whitespace-nowrap"
+                  >
+                    Ver agenda completa
+                  </button>
+                </div>
+
+                @if (selectedDayReservations().length === 0) {
+                  <div class="p-6 text-center space-y-2">
+                    <p class="text-sm font-bold text-slate-700 dark:text-slate-200">
+                      Ambas salas están completamente libres
+                    </p>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Aún no hay reuniones registradas para este día.
+                    </p>
+                  </div>
+                } @else {
+                  <div class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    @for (res of selectedDayReservations(); track res.id) {
+                      <button
+                        type="button"
+                        (click)="openReservationDetail(res)"
+                        class="w-full min-h-[64px] px-4 sm:px-5 py-3 text-left hover:bg-slate-50 dark:hover:bg-[#19232F] transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-2 text-xs font-bold tabular-nums">
+                            <span class="text-teal-700 dark:text-teal-400">
+                              {{ res.startTime }} – {{ res.endTime }}
+                            </span>
+                            <span class="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
+                            <span class="text-slate-600 dark:text-slate-300 truncate">
+                              {{ getRoomLabel(res.roomId) }}
+                            </span>
+                          </div>
+                          <p class="text-sm font-extrabold text-slate-900 dark:text-slate-50 truncate mt-0.5">
+                            {{ res.title }}
+                          </p>
+                          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                            {{ res.team }} · {{ res.reservedBy }}
+                          </p>
+                        </div>
+
+                        <span class="text-xs font-bold text-slate-400 dark:text-slate-500 shrink-0">
+                          Detalle
+                        </span>
+                      </button>
+                    }
+                  </div>
+                }
+              </section>
+            </div>
+
+            <!-- Right Column: Focused Room Interactive Hourly Timeline -->
+            <div class="lg:col-span-5 space-y-3">
+              <div
+                role="tablist"
+                aria-label="Seleccionar sala para ver horarios"
+                class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#131B24] border border-slate-200 dark:border-slate-800"
+              >
+                @for (room of rooms; track room.id) {
+                  @let active = focusedRoomId() === room.id;
+                  <button
+                    type="button"
+                    role="tab"
+                    [attr.aria-selected]="active"
+                    (click)="selectFocusedRoom(room.id)"
+                    class="min-h-[42px] px-3 rounded-xl text-xs font-extrabold transition-colors whitespace-nowrap"
+                    [class]="
+                      active
+                        ? 'bg-white dark:bg-[#1E2A38] text-slate-900 dark:text-white shadow-sm'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    "
+                  >
+                    {{ room.name }}
+                  </button>
+                }
+              </div>
+
+              <app-day-timeline
+                [room]="focusedRoom()"
+                [selectedDate]="selectedDate()"
+                [todayKey]="store.todayKey()"
+                [nowMinutes]="store.nowMinutes()"
+                [reservations]="store.reservations()"
+                [compactHeader]="true"
+                (selectFreeSlot)="openSlotBooking($event)"
+                (selectReservation)="openReservationDetail($event)"
+              />
+            </div>
+          </div>
+        </div>
+      }
+
+      @case ('horarios') {
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white text-balance">
+              Horarios disponibles
+            </h1>
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mt-0.5">
+              Toca cualquier franja libre para apartar la sala al instante.
+            </p>
+          </div>
+
+          <app-date-strip
+            [selectedDate]="selectedDate()"
+            [todayKey]="store.todayKey()"
+            [reservations]="store.reservations()"
+            (dateChange)="onDateChange($event)"
+          />
+
+          <!-- Mobile Room Switcher -->
+          <div
+            role="tablist"
+            aria-label="Cambiar de sala"
+            class="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#131B24] border border-slate-200 dark:border-slate-800"
+          >
+            @for (room of rooms; track room.id) {
+              @let active = focusedRoomId() === room.id;
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="active"
+                (click)="selectFocusedRoom(room.id)"
+                class="min-h-[44px] px-3 rounded-xl text-sm font-extrabold transition-colors whitespace-nowrap"
+                [class]="
+                  active
+                    ? 'bg-white dark:bg-[#1E2A38] text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400'
+                "
+              >
+                {{ room.name }}
+              </button>
+            }
+          </div>
+
+          <!-- Mobile: focused room timeline; Desktop: both rooms side-by-side -->
+          <div class="lg:hidden">
+            <app-day-timeline
+              [room]="focusedRoom()"
+              [selectedDate]="selectedDate()"
+              [todayKey]="store.todayKey()"
+              [nowMinutes]="store.nowMinutes()"
+              [reservations]="store.reservations()"
+              (selectFreeSlot)="openSlotBooking($event)"
+              (selectReservation)="openReservationDetail($event)"
+            />
+          </div>
+
+          <div class="hidden lg:grid lg:grid-cols-2 gap-6 items-start">
+            @for (room of rooms; track room.id) {
+              <app-day-timeline
+                [room]="room"
+                [selectedDate]="selectedDate()"
+                [todayKey]="store.todayKey()"
+                [nowMinutes]="store.nowMinutes()"
+                [reservations]="store.reservations()"
+                (selectFreeSlot)="openSlotBooking($event)"
+                (selectReservation)="openReservationDetail($event)"
+              />
+            }
+          </div>
+        </div>
+      }
+
+      @case ('agenda') {
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white text-balance">
+              Agenda general
+            </h1>
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mt-0.5">
+              Todas las próximas reservas de la oficina en un solo lugar, sin perder mensajes.
+            </p>
+          </div>
+
+          <app-agenda-list
+            [reservations]="store.reservations()"
+            [todayKey]="store.todayKey()"
+            (selectReservation)="openReservationDetail($event)"
+            (createNew)="openNewBooking()"
+          />
+        </div>
+      }
+    }
+  </main>
+
+  <!-- Mobile Thumb-Zone Bottom Navigation Bar (64px height -> combined sticky <= 14.2% of 844px viewport) -->
+  <nav
+    aria-label="Navegación móvil"
+    class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#131B24]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800/90 pb-safe"
+  >
+    <div class="grid grid-cols-4 h-16 items-center px-2">
+      <button
+        type="button"
+        (click)="setTab('salas')"
+        [attr.aria-current]="activeTab() === 'salas' ? 'page' : null"
+        class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors"
+        [class]="
+          activeTab() === 'salas'
+            ? 'text-teal-600 dark:text-teal-400'
+            : 'text-slate-500 dark:text-slate-400'
+        "
+      >
+        <hugeicons-icon [icon]="roomIcon" [size]="21" [strokeWidth]="activeTab() === 'salas' ? 2.2 : 1.8" />
+        <span class="text-[11px] font-bold leading-none">Salas</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="setTab('horarios')"
+        [attr.aria-current]="activeTab() === 'horarios' ? 'page' : null"
+        class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors"
+        [class]="
+          activeTab() === 'horarios'
+            ? 'text-teal-600 dark:text-teal-400'
+            : 'text-slate-500 dark:text-slate-400'
+        "
+      >
+        <hugeicons-icon [icon]="clockIcon" [size]="21" [strokeWidth]="activeTab() === 'horarios' ? 2.2 : 1.8" />
+        <span class="text-[11px] font-bold leading-none">Horarios</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="setTab('agenda')"
+        [attr.aria-current]="activeTab() === 'agenda' ? 'page' : null"
+        class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors"
+        [class]="
+          activeTab() === 'agenda'
+            ? 'text-teal-600 dark:text-teal-400'
+            : 'text-slate-500 dark:text-slate-400'
+        "
+      >
+        <hugeicons-icon [icon]="agendaIcon" [size]="21" [strokeWidth]="activeTab() === 'agenda' ? 2.2 : 1.8" />
+        <span class="text-[11px] font-bold leading-none">Agenda</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="openNewBooking()"
+        aria-label="Nueva reserva"
+        class="min-h-[44px] mx-1 px-2.5 rounded-2xl bg-teal-600 dark:bg-teal-500 text-white dark:text-slate-950 flex flex-col items-center justify-center gap-0.5 shadow-sm active:scale-95 transition-transform"
+      >
+        <hugeicons-icon [icon]="addIcon" [size]="20" [strokeWidth]="2.4" />
+        <span class="text-[10px] font-extrabold leading-none">Reservar</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Feedback Notification -->
+  @if (toastMessage(); as toast) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="toast-banner fixed z-50 left-4 right-4 sm:left-auto sm:right-6 bottom-20 md:bottom-6 sm:max-w-sm rounded-2xl px-4 py-3 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 shadow-lg flex items-center gap-2.5"
+    >
+      <hugeicons-icon
+        [icon]="checkIcon"
+        [size]="19"
+        [strokeWidth]="2.2"
+        class="shrink-0 text-teal-400 dark:text-teal-700"
+      />
+      <p class="text-xs sm:text-sm font-bold leading-snug">{{ toast }}</p>
+    </div>
+  }
+
+  <!-- Booking Bottom Sheet / Modal -->
+  <app-booking-sheet
+    [isOpen]="bookingSheetOpen()"
+    [initialDraft]="bookingDraft()"
+    [reservations]="store.reservations()"
+    [todayKey]="store.todayKey()"
+    [saving]="store.saving()"
+    [serverError]="bookingServerError()"
+    (closeSheet)="closeBookingSheet()"
+    (submitBooking)="handleBookingSubmit($event)"
+  />
+
+  <!-- Reservation Detail Sheet / Modal -->
+  <app-reservation-detail
+    [reservation]="selectedReservation()"
+    [todayKey]="store.todayKey()"
+    [saving]="store.saving()"
+    (closeDetail)="closeReservationDetail()"
+    (editReservation)="openEditBooking($event)"
+    (deleteReservation)="handleDeleteReservation($event)"
+    (copiedSummary)="onSummaryCopied($event)"
+  />
+</div>

@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.date-scroller {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.date-day-btn {
+  scroll-snap-align: start;
+}
+
+.date-native-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}

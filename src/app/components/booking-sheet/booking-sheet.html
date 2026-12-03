@@ -1,0 +1,427 @@
+@if (isOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="booking-sheet-title"
+  >
+    <!-- Backdrop -->
+    <div
+      class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
+      aria-hidden="true"
+      (click)="onBackdropClick()"
+    ></div>
+
+    <!-- Sheet / Modal Container -->
+    <div
+      class="sheet-panel relative z-10 w-full sm:max-w-lg max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#131B24] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+    >
+      <!-- Mobile drag handle -->
+      <div class="sm:hidden pt-3 pb-1 flex justify-center" aria-hidden="true">
+        <div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+      </div>
+
+      <!-- Header -->
+      <div class="px-5 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-3">
+        <div>
+          <h2
+            id="booking-sheet-title"
+            class="text-lg font-extrabold text-slate-900 dark:text-slate-50"
+          >
+            {{ isEditing() ? 'Editar reserva' : 'Nueva reserva' }}
+          </h2>
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Sin contraseña · Visible al instante para todos los equipos
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="onBackdropClick()"
+          aria-label="Cerrar formulario de reserva"
+          class="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+        >
+          <hugeicons-icon [icon]="cancelIcon" [size]="20" [strokeWidth]="2" />
+        </button>
+      </div>
+
+      <!-- Scrollable Form Body -->
+      <form
+        id="booking-form"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        novalidate
+        class="flex-1 overflow-y-auto px-5 py-4 space-y-5"
+      >
+        <!-- Room Picker -->
+        <fieldset class="space-y-2">
+          <legend class="text-xs font-bold text-slate-600 dark:text-slate-300">
+            Elige la sala
+          </legend>
+          <div class="grid grid-cols-2 gap-2.5">
+            @for (room of rooms; track room.id) {
+              @let active = selectedRoomId() === room.id;
+              <button
+                type="button"
+                (click)="selectRoom(room.id)"
+                [attr.aria-pressed]="active"
+                class="min-h-[62px] px-3.5 py-2.5 rounded-2xl border text-left transition-all flex flex-col justify-center"
+                [class]="
+                  active
+                    ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-500 text-teal-950 dark:text-teal-100 ring-1 ring-teal-500/30'
+                    : 'bg-slate-50 dark:bg-[#0B1117] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                "
+              >
+                <span class="text-sm font-extrabold leading-tight">
+                  {{ room.name }}
+                </span>
+                <span
+                  class="text-xs font-semibold mt-0.5 tabular-nums"
+                  [class]="
+                    active
+                      ? 'text-teal-700 dark:text-teal-300'
+                      : 'text-slate-500 dark:text-slate-400'
+                  "
+                >
+                  Hasta {{ room.capacity }} personas
+                </span>
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <!-- Date & Quick Jump -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label
+              for="booking-date"
+              class="text-xs font-bold text-slate-600 dark:text-slate-300"
+            >
+              Fecha
+            </label>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                (click)="setQuickDate(todayKey())"
+                class="min-h-[34px] px-2.5 rounded-lg text-xs font-bold border transition-colors"
+                [class]="
+                  selectedDate() === todayKey()
+                    ? 'bg-teal-600 text-white border-teal-600'
+                    : 'bg-slate-50 dark:bg-[#0B1117] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                "
+              >
+                Hoy
+              </button>
+              <button
+                type="button"
+                (click)="setQuickDate(tomorrowKey())"
+                class="min-h-[34px] px-2.5 rounded-lg text-xs font-bold border transition-colors"
+                [class]="
+                  selectedDate() === tomorrowKey()
+                    ? 'bg-teal-600 text-white border-teal-600'
+                    : 'bg-slate-50 dark:bg-[#0B1117] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                "
+              >
+                Mañana
+              </button>
+            </div>
+          </div>
+
+          <input
+            id="booking-date"
+            type="date"
+            formControlName="date"
+            class="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1117] border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-500 tabular-nums"
+          />
+          @if (hasFieldError('date')) {
+            <p class="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              Selecciona una fecha para tu reserva.
+            </p>
+          }
+        </div>
+
+        <!-- Time Range & Duration Presets -->
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label
+                for="booking-start"
+                class="block text-xs font-bold text-slate-600 dark:text-slate-300"
+              >
+                Hora de inicio
+              </label>
+              <select
+                id="booking-start"
+                formControlName="startTime"
+                (change)="onStartTimeSelected()"
+                class="w-full min-h-[46px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B1117] border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-500 tabular-nums"
+              >
+                @for (time of startTimeOptions; track time) {
+                  <option [value]="time">{{ time }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label
+                for="booking-end"
+                class="block text-xs font-bold text-slate-600 dark:text-slate-300"
+              >
+                Hora de fin
+              </label>
+              <select
+                id="booking-end"
+                formControlName="endTime"
+                class="w-full min-h-[46px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B1117] border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-500 tabular-nums"
+              >
+                @for (time of endTimeOptions; track time) {
+                  <option [value]="time">{{ time }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
+              Duración rápida:
+            </span>
+            @for (preset of durationPresets; track preset.minutes) {
+              <button
+                type="button"
+                (click)="applyDurationPreset(preset.minutes)"
+                class="min-h-[34px] px-2.5 rounded-lg text-xs font-bold border transition-colors tabular-nums"
+                [class]="
+                  currentDurationMinutes() === preset.minutes && isRangeValid()
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-950 dark:border-slate-100'
+                    : 'bg-slate-50 dark:bg-[#0B1117] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                "
+              >
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+
+          <!-- Validation / Live Conflict Status Banner -->
+          @if (!isRangeValid()) {
+            <div
+              role="alert"
+              class="rounded-2xl p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 flex items-start gap-2.5"
+            >
+              <hugeicons-icon
+                [icon]="alertIcon"
+                [size]="19"
+                [strokeWidth]="2"
+                class="shrink-0 mt-0.5 text-rose-600 dark:text-rose-400"
+              />
+              <p class="text-xs font-bold text-rose-800 dark:text-rose-200">
+                La hora de fin debe ser al menos 30 minutos posterior a la hora de inicio.
+              </p>
+            </div>
+          } @else if (conflicts().length > 0) {
+            @let firstConflict = conflicts()[0];
+            <div
+              role="alert"
+              class="rounded-2xl p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 space-y-2.5"
+            >
+              <div class="flex items-start gap-2.5">
+                <hugeicons-icon
+                  [icon]="alertIcon"
+                  [size]="20"
+                  [strokeWidth]="2"
+                  class="shrink-0 mt-0.5 text-rose-600 dark:text-rose-400"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-extrabold text-rose-900 dark:text-rose-200">
+                    Horario ocupado en esta sala
+                  </p>
+                  <p class="text-xs font-semibold text-rose-800/90 dark:text-rose-300 mt-0.5 tabular-nums">
+                    Ya reservada por {{ firstConflict.team }} ({{ firstConflict.reservedBy }}) de
+                    {{ firstConflict.startTime }} a {{ firstConflict.endTime }}.
+                  </p>
+                </div>
+              </div>
+
+              @if (nextSuggestedSlot(); as suggestion) {
+                <button
+                  type="button"
+                  (click)="applySuggestedSlot(suggestion)"
+                  class="w-full min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#131B24] border border-rose-200 dark:border-rose-800/80 text-xs font-extrabold text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition-colors tabular-nums"
+                >
+                  Usar siguiente horario libre: {{ suggestedSlotDateLabel() }} ·
+                  {{ suggestion.startTime }} – {{ suggestion.endTime }}
+                </button>
+              }
+            </div>
+          } @else {
+            <div
+              class="rounded-2xl px-3.5 py-2.5 bg-teal-50/75 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/50 flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-300 tabular-nums"
+            >
+              <hugeicons-icon [icon]="checkIcon" [size]="18" [strokeWidth]="2" class="shrink-0" />
+              <span>
+                Horario disponible · {{ selectedStartTime() }} – {{ selectedEndTime() }}
+                ({{ durationLabel() }})
+              </span>
+            </div>
+          }
+        </div>
+
+        <!-- Team Selection -->
+        <div class="space-y-2">
+          <span class="block text-xs font-bold text-slate-600 dark:text-slate-300">
+            Equipo de trabajo
+          </span>
+
+          <div class="flex flex-wrap gap-1.5">
+            @for (team of officeTeams; track team) {
+              @let activeTeam = !isCustomTeamMode() && selectedTeam() === team;
+              <button
+                type="button"
+                (click)="selectPresetTeam(team)"
+                [attr.aria-pressed]="activeTeam"
+                class="min-h-[38px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap"
+                [class]="
+                  activeTeam
+                    ? 'bg-teal-600 dark:bg-teal-500 text-white dark:text-slate-950 border-teal-600 dark:border-teal-400'
+                    : 'bg-slate-50 dark:bg-[#0B1117] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                "
+              >
+                {{ team }}
+              </button>
+            }
+
+            <button
+              type="button"
+              (click)="enableCustomTeam()"
+              [attr.aria-pressed]="isCustomTeamMode()"
+              class="min-h-[38px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap"
+              [class]="
+                isCustomTeamMode()
+                  ? 'bg-teal-600 dark:bg-teal-500 text-white dark:text-slate-950 border-teal-600 dark:border-teal-400'
+                  : 'bg-slate-50 dark:bg-[#0B1117] text-slate-600 dark:text-slate-400 border-dashed border-slate-300 dark:border-slate-700 hover:border-slate-400'
+              "
+            >
+              Otro equipo
+            </button>
+          </div>
+
+          @if (isCustomTeamMode()) {
+            <div class="pt-1">
+              <label for="booking-custom-team" class="sr-only">
+                Nombre de tu equipo
+              </label>
+              <input
+                id="booking-custom-team"
+                type="text"
+                formControlName="team"
+                placeholder="Escribe el nombre de tu equipo..."
+                class="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1117] border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
+              />
+            </div>
+          }
+
+          @if (hasFieldError('team')) {
+            <p class="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              Indica el equipo que reserva la sala.
+            </p>
+          }
+        </div>
+
+        <!-- Person Name -->
+        <div class="space-y-1.5">
+          <label
+            for="booking-person"
+            class="block text-xs font-bold text-slate-600 dark:text-slate-300"
+          >
+            ¿Quién reserva?
+          </label>
+          <input
+            id="booking-person"
+            type="text"
+            formControlName="reservedBy"
+            autocomplete="name"
+            placeholder="Ej. Camila Ríos"
+            class="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1117] border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
+          />
+          @if (hasFieldError('reservedBy')) {
+            <p class="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              Escribe tu nombre para que los demás sepan quién reservó.
+            </p>
+          }
+        </div>
+
+        <!-- Meeting Title -->
+        <div class="space-y-1.5">
+          <label
+            for="booking-title"
+            class="block text-xs font-bold text-slate-600 dark:text-slate-300"
+          >
+            Motivo de la reunión
+          </label>
+          <input
+            id="booking-title"
+            type="text"
+            formControlName="title"
+            placeholder="Ej. Revisión semanal con cliente"
+            class="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1117] border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
+          />
+          @if (hasFieldError('title')) {
+            <p class="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              Indica brevemente el tema o motivo de la reunión.
+            </p>
+          }
+        </div>
+
+        <!-- Optional Notes -->
+        <div class="space-y-1.5">
+          <label
+            for="booking-notes"
+            class="block text-xs font-bold text-slate-600 dark:text-slate-300"
+          >
+            Notas adicionales (opcional)
+          </label>
+          <textarea
+            id="booking-notes"
+            rows="2"
+            formControlName="notes"
+            placeholder="Ej. Se requiere videollamada o conexión HDMI"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B1117] border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-500 resize-none"
+          ></textarea>
+        </div>
+
+        @if (serverError(); as apiErr) {
+          <div
+            role="alert"
+            class="rounded-2xl p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-xs font-bold text-rose-800 dark:text-rose-200"
+          >
+            {{ apiErr }}
+          </div>
+        }
+      </form>
+
+      <!-- Pinned Ergonomic Footer CTA -->
+      <div class="px-5 py-3.5 pb-safe border-t border-slate-100 dark:border-slate-800/90 bg-white/95 dark:bg-[#131B24]/95 flex items-center gap-2.5">
+        <button
+          type="button"
+          (click)="onBackdropClick()"
+          [disabled]="saving()"
+          class="min-h-[48px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          form="booking-form"
+          [disabled]="saving() || conflicts().length > 0 || !isRangeValid()"
+          class="flex-1 min-h-[48px] px-5 rounded-xl bg-teal-600 hover:bg-teal-500 dark:bg-teal-500 dark:hover:bg-teal-400 disabled:opacity-50 disabled:hover:bg-teal-600 dark:disabled:hover:bg-teal-500 text-white dark:text-slate-950 text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+        >
+          @if (saving()) {
+            <span>Guardando...</span>
+          } @else {
+            <span>{{ isEditing() ? 'Guardar cambios' : 'Confirmar reserva' }}</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

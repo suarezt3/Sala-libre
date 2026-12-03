@@ -1,0 +1,7 @@
+:host {
+  display: block;
+}
+
+.free-slot-btn:hover .free-slot-label {
+  color: inherit;
+}

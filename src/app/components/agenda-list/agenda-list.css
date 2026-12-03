@@ -1,0 +1,7 @@
+:host {
+  display: block;
+}
+
+.agenda-row {
+  min-height: 76px;
+}

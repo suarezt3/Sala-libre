@@ -1,0 +1,6 @@
+{
+  "name": "SalaLibre",
+  "description": "Reserva y consulta en tiempo real la disponibilidad de las salas de reuniones de tu oficina desde el celular o computador.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

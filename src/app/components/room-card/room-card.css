@@ -1,0 +1,7 @@
+:host {
+  display: block;
+}
+
+.room-card:hover .room-photo {
+  transform: scale(1.03);
+}
